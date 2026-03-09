@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Pi Guessing Game</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            font-family: Arial, sans-serif;
+            color: var(--text);
+            transition: 0.3s;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        :root {
+            --bg: #1e1e2f;
+            --text: white;
+            --card: #2a2a40;
+        }
+
+        .light {
+            --bg: #f2f2f2;
+            --text: #222;
+            --card: #ffffff;
+        }
+
+        .container {
+            width: 200%;
+            max-width: 1000px;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        h1, h2 {
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 28px 60px;
+            font-size: 40px;
+            border: none;
+            border-radius: 20px;
+            background: #4a90e2;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background: #357ac9;
+        }
+
+        .small {
+            margin-top: 40px;
+            font-size: 32px;
+        }
+
+        .pi-display {
+            font-size: 64px;
+            margin-bottom: 40px;
+        }
+
+        #userGuess {
+            padding: 24px;
+            font-size: 52px;
+            width: 140px;
+            text-align: center;
+            border-radius: 16px;
+            border: none;
+        }
+
+        .message {
+            margin-top: 40px;
+            font-size: 44px;
+            height: 70px;
+        }
+
+        .info {
+            margin-top: 20px;
+            font-size: 40px;
+        }
+
+        .signature {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            font-size: 24px;
+            opacity: 0.7;
+        }
+
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            font-size: 56px;
+            cursor: pointer;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="signature">Created by Christoforos & Constantinos ΘΗΨ2</div>
+
+<div class="theme-toggle" id="themeToggle">🌙</div>
+
+<div class="container">
+
+    <div id="menu">
+        <h1>Pi Guessing Game</h1>
+        <button id="startBtn" class="btn">Start Game</button>
+        <p class="highscore">High Score: <span id="highScoreValue">0</span> digits</p>
+    </div>
+
+    <div id="game" class="hidden">
+        <h2>Type the digits of π</h2>
+
+        <p class="pi-display">3.<span id="progress"></span></p>
+
+        <input id="userGuess" type="text" maxlength="1" placeholder="Enter next digit">
+
+        <p class="info">
+            Time: <span id="timer">0.0</span>s  
+            | Score: <span id="score">0</span>
+        </p>
+
+        <p id="message" class="message"></p>
+
+        <button id="restartBtn" class="btn small hidden">Restart</button>
+    </div>
+
+</div>
+
+<!-- Sounds -->
+<audio id="correctSound" src="https://assets.mixkit.co/sfx/preview/mixkit-correct-answer-tone-2870.mp3"></audio>
+<audio id="wrongSound" src="https://assets.mixkit.co/sfx/preview/mixkit-wrong-answer-buzz-950.mp3"></audio>
+
+<script>
+    let pi = "1415926535897932384626433832795028841971";
+    let fguess = "";
+    let i = 0;
+    let score = 0;
+    let timer = 0;
+    let interval = null;
+
+    const input = document.getElementById('userGuess');
+    const progressSpan = document.getElementById('progress');
+    const message = document.getElementById('message');
+    const timerSpan = document.getElementById('timer');
+    const scoreSpan = document.getElementById('score');
+    const highScoreValue = document.getElementById('highScoreValue');
+
+    const menu = document.getElementById('menu');
+    const game = document.getElementById('game');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    const correctSound = document.getElementById('correctSound');
+    const wrongSound = document.getElementById('wrongSound');
+
+    const themeToggle = document.getElementById('themeToggle');
+
+    // Load high score
+    let highScore = localStorage.getItem("piHighScore") || 0;
+    highScoreValue.innerText = highScore;
+
+    // Start game
+    startBtn.addEventListener('click', () => {
+        menu.classList.add('hidden');
+        game.classList.remove('hidden');
+        startTimer();
+        input.focus();
+    });
+
+    // Timer
+    function startTimer() {
+        interval = setInterval(() => {
+            timer += 0.1;
+            timerSpan.innerText = timer.toFixed(1);
+        }, 100);
+    }
+
+    // Restart
+    restartBtn.addEventListener('click', () => {
+        location.reload();
+    });
+
+    // Input logic
+    input.addEventListener('input', function () {
+        let guess = input.value;
+        input.value = "";
+
+        if (!guess) return;
+
+        if (pi[i] === guess && i < pi.length) {
+            fguess += guess;
+            i++;
+            score++;
+            progressSpan.innerText = fguess;
+            scoreSpan.innerText = score;
+
+            message.innerText = "Correct!";
+            message.style.color = "#4ae27b";
+
+            correctSound.currentTime = 0;
+            correctSound.play();
+        } 
+        else {
+            wrongSound.currentTime = 0;
+            wrongSound.play();
+
+            message.innerText = "Wrong digit!";
+            message.style.color = "#ff4a4a";
+
+            endGame();
+        }
+
+        if (i === pi.length) {
+            message.innerText = "You memorized all digits!";
+            message.style.color = "#ffd700";
+            endGame();
+        }
+    });
+
+    // End game
+    function endGame() {
+        clearInterval(interval);
+        input.disabled = true;
+        restartBtn.classList.remove('hidden');
+
+        if (score > highScore) {
+            localStorage.setItem("piHighScore", score);
+            highScoreValue.innerText = score;
+        }
+    }
+
+    // Theme toggle
+    themeToggle.addEventListener('click', () => {
+        document.body.classList.toggle("light");
+        themeToggle.innerText = document.body.classList.contains("light") ? "🌙" : "☀️";
+    });
+</script>
+
+</body>
+</html>
+
